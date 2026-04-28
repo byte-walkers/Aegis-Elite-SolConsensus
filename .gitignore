@@ -1,0 +1,36 @@
+# Node
+node_modules/
+dist/
+build/
+*.log
+*.sqlite
+*.db
+*.db-shm
+*.db-wal
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env
+
+# Data
+core-engine/data/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Private Key backups (if any)
+*.key
+*.json.bak
+*.backup.json

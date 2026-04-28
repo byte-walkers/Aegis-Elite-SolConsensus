@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aegis-Elite SolConsensus - V1.0 ELITE MASTER</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg-dark: #070b14; --card-dark: #0f172a; --accent-sky: #38bdf8; --accent-violet: #8b5cf6; --accent-emerald: #10b981; --accent-rose: #f43f5e; --accent-amber: #f59e0b; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg-dark); color: #f8fafc; letter-spacing: -0.01em; margin: 0; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .card { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.05); transition: all 0.3s ease; }
+        .card:hover { border-color: rgba(255, 255, 255, 0.1); }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 20px; }
+        .pulse-emerald { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+        input[type="number"], select { background: rgba(7, 11, 20, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); color: white; padding: 0.6rem; border-radius: 0.5rem; width: 100%; font-size: 0.8rem; font-weight: 600; }
+        .tab-btn { padding: 0.75rem 1.5rem; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; transition: all 0.3s; border-radius: 0.75rem; color: #64748b; }
+        .tab-btn.active { background: rgba(56, 189, 248, 0.1); color: var(--accent-sky); border: 1px solid rgba(56, 189, 248, 0.2); }
+        .status-light { width: 8px; height: 8px; border-radius: 50%; }
+        .light-green { background: #10b981; box-shadow: 0 0 10px #10b981; }
+        .light-amber { background: #f59e0b; box-shadow: 0 0 10px #f59e0b; }
+        .light-rose { background: #f43f5e; box-shadow: 0 0 10px #f43f5e; }
+        .light-off { background: #334155; }
+        .hidden { display: none !important; }
+        .pnl-pos { color: var(--accent-emerald); }
+        .pnl-neg { color: var(--accent-rose); }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- NAVIGATION BAR -->
+    <nav class="sticky top-0 z-50 bg-slate-950/90 backdrop-blur-xl border-b border-white/5 px-8 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-violet-600 flex items-center justify-center shadow-lg shadow-sky-500/20"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div><h1 class="font-black text-base uppercase tracking-tighter">Aegis-Elite <span class="text-sky-400">SolConsensus</span></h1><div id="status-badge" class="text-[9px] font-bold text-slate-500 uppercase mono">SYNCING...</div></div>
+        </div>
+        
+        <div class="flex gap-2 p-1 bg-slate-900/60 border border-white/5 rounded-xl">
+            <button id="tab-live-btn" onclick="switchTab('live')" class="tab-btn active">Live Terminal</button>
+            <button id="tab-sim-btn" onclick="switchTab('sim')" class="tab-btn">Simulation Lab</button>
+            <button id="tab-perf-btn" onclick="switchTab('perf')" class="tab-btn">Performance</button>
+        </div>
+
+        <div class="flex items-center gap-8">
+            <div class="text-right">
+                <div id="real-balance-sol" class="text-lg font-black text-emerald-400">0.000 SOL</div>
+                <div class="text-[9px] text-slate-500 font-bold uppercase">Real Wallet</div>
+            </div>
+            <div class="w-px h-8 bg-white/10"></div>
+            <div class="text-right">
+                <div id="virtual-balance-sol" class="text-lg font-black text-amber-500">0.000 SOL</div>
+                <div class="text-[9px] text-slate-500 font-bold uppercase">Sim Balance</div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="p-8 max-w-[1800px] mx-auto space-y-8">
+        <!-- TOP: AI BRAIN & ENGINE STATUS -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div class="lg:col-span-3 card p-6 rounded-2xl border-t-2 border-emerald-500 flex flex-col justify-between h-[280px]">
+                <div><h2 class="text-[10px] font-black uppercase tracking-widest text-slate-500">Engine Core</h2><div id="trading-toggle-status" class="text-xl font-black mt-2 text-emerald-400 tracking-tighter uppercase">IDLE</div><p id="trading-toggle-hint" class="text-[9px] text-slate-400 mt-1 font-bold uppercase leading-tight">Ready for market scanning...</p></div>
+                
+                <div class="space-y-3 mt-4">
+                    <button id="main-trading-btn" onclick="toggleTrading()" class="w-full py-3 rounded-xl bg-emerald-600 text-[10px] font-black uppercase text-white shadow-xl shadow-emerald-500/10 transition hover:bg-emerald-500 active:scale-95">
+                        Start Bot
+                    </button>
+                    
+                    <button onclick="emergencySellAll()" class="w-full py-3 rounded-xl bg-rose-600 text-[10px] font-black uppercase text-white shadow-xl shadow-rose-500/10 transition hover:bg-rose-500 active:scale-95">
+                        Sell All
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-3 pt-4 border-t border-white/5"><div id="engine-light" class="status-light light-off"></div><span id="engine-label" class="text-[10px] font-black text-slate-500 uppercase mono tracking-widest">STANDBY</span></div>
+            </div>
+            <div class="lg:col-span-9 space-y-4">
+                <div class="card p-3 rounded-2xl border-t-2 border-violet-500 h-[150px] flex flex-col">
+                    <div class="flex justify-between items-center mb-2"><h2 class="text-[10px] font-black uppercase tracking-widest text-violet-400">AI Consensus Engine</h2><div id="consensus-summary" class="text-[10px] text-sky-300 italic font-medium px-3 py-1 rounded bg-slate-900/50 border border-white/5">Waiting for market signals...</div></div>
+                    <div id="model-details" class="flex-1 flex flex-row gap-2 min-w-0 overflow-hidden"></div>
+                </div>
+
+                <!-- LIVE STATS (Moved here for better space utilization) -->
+                <div id="header-stats-grid" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="card p-3 rounded-xl border-emerald-500/20 text-center flex flex-col justify-center h-[65px]"><span class="text-[8px] text-slate-500 font-black uppercase">Realized PNL</span><div id="live-realized" class="text-base font-black">$0.00</div></div>
+                    <div class="card p-3 rounded-xl border-emerald-500/20 text-center flex flex-col justify-center h-[65px]"><span class="text-[8px] text-slate-500 font-black uppercase">Unrealized</span><div id="live-unrealized" class="text-base font-black">$0.00</div></div>
+                    <div class="card p-3 rounded-xl border-emerald-500/20 text-center flex flex-col justify-center h-[65px]"><span class="text-[8px] text-slate-500 font-black uppercase">Win Rate</span><div id="live-winrate" class="text-base font-black">0%</div></div>
+                    <div class="card p-3 rounded-xl border-sky-500/20 text-center flex flex-col justify-center h-[65px]"><span class="text-[8px] text-slate-500 font-black uppercase">Market SOL</span><div id="sol-price-text" class="text-base font-black text-sky-400">$0.00</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- MAIN DISPLAY -->
+            <div class="lg:col-span-8 space-y-8">
+                
+                <!-- VIEW: TERMINAL (LIVE) -->
+                <div id="view-live" class="space-y-8">
+                    <!-- Live Positions (Full Width) -->
+                    <div class="card rounded-2xl flex flex-col h-[350px]">
+                        <div class="p-5 border-b border-white/5 flex items-center justify-between">
+                            <h2 class="text-[11px] font-black uppercase tracking-widest text-emerald-400">Live Positions</h2>
+                            <span id="active-count" class="text-[10px] font-black bg-emerald-500/10 px-2 py-0.5 rounded">0</span>
+                        </div>
+                        <div id="live-positions-list" class="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-3"></div>
+                    </div>
+
+                    <!-- Signal Radar (Full Width, Below Positions) -->
+                    <div class="card rounded-2xl flex flex-col h-[400px]">
+                        <div class="p-5 border-b border-white/5 flex items-center justify-between">
+                            <h2 class="text-[11px] font-black uppercase tracking-widest text-sky-400">Signal Radar</h2>
+                            <div class="flex items-center gap-2">
+                                <div class="status-light light-green pulse-emerald"></div>
+                                <span class="text-[9px] font-black text-emerald-500 uppercase">Live</span>
+                            </div>
+                        </div>
+                        <div id="signal-feed" class="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-4"></div>
+                    </div>
+                    
+                    <!-- LIVE HISTORY -->
+                    <div class="card rounded-2xl overflow-hidden border-l-4 border-emerald-500">
+                        <div class="p-5 border-b border-white/5 flex items-center justify-between">
+                            <h2 class="text-[11px] font-black uppercase tracking-widest text-slate-400">Recent Position History</h2>
+                            <div class="flex gap-2">
+                                <button id="tab-history-real-btn-live" onclick="toggleHistoryMode('real')" class="text-[9px] font-black uppercase px-3 py-1 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">Real</button>
+                                <button id="tab-history-sim-btn-live" onclick="toggleHistoryMode('sim')" class="text-[9px] font-black uppercase px-3 py-1 rounded bg-slate-800 text-slate-500 border border-white/5">Sim</button>
+                            </div>
+                        </div>
+                        <div class="max-h-[300px] overflow-y-auto custom-scrollbar">
+                            <table class="w-full text-left">
+                                <thead class="bg-white/5 text-[9px] font-black uppercase text-slate-500 sticky top-0">
+                                    <tr><th class="p-4">Token</th><th class="p-4">Exit Reason</th><th class="p-4">PNL (SOL)</th><th class="p-4">PNL (USD)</th><th class="p-4">PNL (%)</th><th class="p-4 text-right">Time</th></tr>
+                                </thead>
+                                <tbody id="position-history-body-live" class="text-xs font-semibold"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: SIM LAB -->
+                <div id="view-sim" class="hidden space-y-8">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="card p-5 rounded-xl border-amber-500/20 text-center"><span class="text-[10px] text-slate-500 font-black uppercase">Sim PNL (Net)</span><div id="sim-realized-pnl" class="text-2xl font-black text-amber-500">$0.00</div></div>
+                        <div class="card p-5 rounded-xl border-amber-500/20 text-center"><span class="text-[10px] text-slate-500 font-black uppercase">Win Rate</span><div id="sim-win-rate" class="text-2xl font-black text-white">0%</div></div>
+                        <div class="card p-5 rounded-xl border-amber-500/20 text-center"><span class="text-[10px] text-slate-500 font-black uppercase">Active Sim</span><div id="sim-active-count" class="text-2xl font-black text-white">0</div></div>
+                    </div>
+                    <div class="card rounded-2xl flex flex-col h-[500px] border-amber-500/10">
+                        <div class="p-5 border-b border-white/5"><h2 class="text-[11px] font-black uppercase tracking-widest text-amber-500">Simulation Positions</h2></div>
+                        <div id="sim-positions-list" class="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-3"></div>
+                    </div>
+
+                    <!-- SIM HISTORY -->
+                    <div class="card rounded-2xl overflow-hidden border-l-4 border-amber-500">
+                        <div class="p-5 border-b border-white/5 flex items-center justify-between">
+                            <h2 class="text-[11px] font-black uppercase tracking-widest text-slate-400">Recent Position History</h2>
+                            <div class="flex gap-2">
+                                <button id="tab-history-real-btn-sim" onclick="toggleHistoryMode('real')" class="text-[9px] font-black uppercase px-3 py-1 rounded bg-slate-800 text-slate-500 border border-white/5">Real</button>
+                                <button id="tab-history-sim-btn-sim" onclick="toggleHistoryMode('sim')" class="text-[9px] font-black uppercase px-3 py-1 rounded bg-amber-500/20 text-amber-400 border border-amber-500/40">Sim</button>
+                            </div>
+                        </div>
+                        <div class="max-h-[300px] overflow-y-auto custom-scrollbar">
+                            <table class="w-full text-left">
+                                <thead class="bg-white/5 text-[9px] font-black uppercase text-slate-500 sticky top-0">
+                                    <tr><th class="p-4">Token</th><th class="p-4">Exit Reason</th><th class="p-4">PNL (SOL)</th><th class="p-4">PNL (USD)</th><th class="p-4">PNL (%)</th><th class="p-4 text-right">Time</th></tr>
+                                </thead>
+                                <tbody id="position-history-body-sim" class="text-xs font-semibold"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: PERFORMANCE (PNL CALENDAR) -->
+                <div id="view-perf" class="hidden space-y-8">
+                    <div class="card rounded-2xl p-8">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-base font-black uppercase text-sky-400">Monthly PNL Overview</h2>
+                            <div id="calendar-month" class="text-sm font-black uppercase text-slate-500 tracking-widest">---</div>
+                        </div>
+                        <div id="pnl-calendar-grid" class="grid grid-cols-7 gap-3">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+                    
+                    <!-- PERF HISTORY (REAL ONLY) -->
+                    <div class="card rounded-2xl overflow-hidden border-l-4 border-sky-500">
+                        <div class="p-5 border-b border-white/5 flex items-center justify-between">
+                            <h2 class="text-[11px] font-black uppercase tracking-widest text-slate-400">Recent Position History</h2>
+                            <div class="flex gap-2">
+                                <span class="text-[9px] font-black uppercase px-3 py-1 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">Real Trading Only</span>
+                            </div>
+                        </div>
+                        <div class="max-h-[300px] overflow-y-auto custom-scrollbar">
+                            <table class="w-full text-left">
+                                <thead class="bg-white/5 text-[9px] font-black uppercase text-slate-500 sticky top-0">
+                                    <tr><th class="p-4">Token</th><th class="p-4">Exit Reason</th><th class="p-4">PNL (SOL)</th><th class="p-4">PNL (USD)</th><th class="p-4">PNL (%)</th><th class="p-4 text-right">Time</th></tr>
+                                </thead>
+                                <tbody id="position-history-body-perf" class="text-xs font-semibold"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card rounded-2xl overflow-hidden">
+                        <div class="p-5 border-b border-white/5"><h2 class="text-[11px] font-black uppercase tracking-widest text-slate-400">Detailed History (Last 50)</h2></div>
+                        <div class="max-h-[400px] overflow-y-auto custom-scrollbar">
+                            <table class="w-full text-left">
+                                <thead class="bg-white/5 text-[9px] font-black uppercase text-slate-500 sticky top-0"><tr><th class="p-4">Token</th><th class="p-4">Reason</th><th class="p-4">PNL ($)</th><th class="p-4">PNL (%)</th><th class="p-4 text-right">Time</th></tr></thead>
+                                <tbody id="history-table-body" class="text-xs font-semibold"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LOGS -->
+                <div class="card rounded-2xl p-6"><h2 class="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4">Internal System Log</h2><div id="logs" class="mono text-[10px] h-[200px] overflow-y-auto custom-scrollbar text-slate-500 space-y-1"></div></div>
+            </div>
+
+            <!-- SIDEBAR -->
+            <aside class="lg:col-span-4 space-y-6">
+                <!-- ENGINE CONTROL -->
+                <div class="card rounded-2xl p-6 border-l-4 border-violet-500">
+                    <h2 class="text-[10px] font-black uppercase tracking-widest text-violet-400 mb-6">Engine Mode</h2>
+                    <div class="space-y-4">
+                        <select id="ai-mode-select" onchange="updateAiMode()"><option value="old">Standard (Qwen)</option><option value="new">Advanced (Qwen+DS)</option><option value="hybrid">Hybrid Brain</option><option value="deepseek">DeepSeek Core</option><option value="validator">Consensus Brain</option></select>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/50 border border-white/5"><span class="text-[10px] font-black uppercase">High Risk Mode</span><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="highRiskEnabled" onchange="toggleHighRisk()" class="sr-only peer"><div class="w-8 h-4 bg-slate-800 rounded-full peer peer-checked:bg-rose-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"></div></label></div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/50 border border-white/5"><span class="text-[10px] font-black uppercase">Sniping Engine</span><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="snipingEnabled" onchange="updateSettings('all')" class="sr-only peer"><div class="w-8 h-4 bg-slate-800 rounded-full peer peer-checked:bg-sky-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"></div></label></div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/50 border border-white/5"><span class="text-[10px] font-black uppercase">Simulation Mode</span><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="simulationMode" onchange="toggleSimMode()" class="sr-only peer"><div class="w-8 h-4 bg-slate-800 rounded-full peer peer-checked:bg-amber-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"></div></label></div>
+                    </div>
+                </div>
+
+                <!-- SCANNING RULES (CONSOLIDATED) -->
+                <div class="card rounded-2xl p-6 border-l-4 border-sky-400">
+                    <h2 class="text-[10px] font-black uppercase tracking-widest text-sky-400 mb-6">Scanning Rules</h2>
+                    <div class="space-y-6">
+                        <!-- FOMO SECTION -->
+                        <div class="space-y-4 pb-4 border-b border-white/5">
+                            <h3 class="text-[9px] font-black uppercase text-slate-500 mb-2">FOMO & Burst Intensity</h3>
+                            <div class="grid grid-cols-1 gap-4">
+                                <div><label class="text-[9px] text-slate-500 font-black uppercase block mb-1">Min Buy/Sell Ratio</label><input type="number" id="hotLaunchMinBuySellRatio" step="0.1" class="text-sky-400 font-bold"></div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div><label class="text-[9px] text-slate-500 font-black block mb-1 uppercase">Burst (Tx)</label><input type="number" id="burstActivityThreshold" class="text-sky-400 font-bold"></div>
+                                    <div><label class="text-[9px] text-slate-500 font-black block mb-1 uppercase">Window (ms)</label><input type="number" id="burstActivityWindowMs" step="1000" class="text-sky-400 font-bold"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- FILTERS SECTION -->
+                        <div class="space-y-4">
+                            <h3 class="text-[9px] font-black uppercase text-slate-500 mb-2">Market Filters</h3>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="text-[9px] text-slate-500 font-black uppercase block mb-1">Max Age (h)</label><input type="number" id="maxAge" step="0.1" class="font-bold"></div>
+                                <div><label class="text-[9px] text-slate-500 font-black uppercase block mb-1">Min Vol 5m</label><input type="number" id="minVol5m" class="font-bold"></div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="text-[9px] text-slate-500 font-black uppercase block mb-1">Min MCap ($)</label><input type="number" id="minMCap" class="font-bold text-sky-400"></div>
+                                <div><label class="text-[9px] text-slate-500 font-black uppercase block mb-1">Max MCap ($)</label><input type="number" id="maxMCap" class="font-bold text-rose-400"></div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="text-[9px] text-slate-500 font-black uppercase block mb-1">Min Liq ($)</label><input type="number" id="minLiquidityUsd" class="font-bold"></div>
+                                <div><label class="text-[9px] text-slate-500 font-black uppercase block mb-1">Min Vol 24h</label><input type="number" id="minVol24h" class="font-bold"></div>
+                            </div>
+                            <div><label class="text-[9px] text-slate-500 font-black uppercase block mb-1">Min AI Score Floor</label><input type="number" id="minScore" class="font-bold"></div>
+                        </div>
+
+                        <button onclick="updateSettings('scanning')" class="w-full py-3 rounded-xl bg-sky-600 text-[10px] font-black uppercase text-white shadow-lg shadow-sky-500/10 hover:bg-sky-500 transition">Update Scanning Rules</button>
+                    </div>
+                </div>
+
+                <!-- REAL EXECUTION -->
+                <div class="card rounded-2xl p-6 border-l-4 border-emerald-500">
+                    <h2 class="text-[10px] font-black uppercase tracking-widest text-emerald-400 mb-6">Real Trade Desk</h2>
+                    <div class="space-y-4">
+                        <div><label class="text-[9px] text-slate-500 font-black uppercase block mb-1">Amount (SOL)</label><input type="number" id="buyAmount" step="0.01" class="text-emerald-400 font-bold"></div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="text-[9px] text-slate-500 font-black uppercase block mb-1">TP %</label><input type="number" id="tp" class="text-emerald-400"></div>
+                            <div><label class="text-[9px] text-slate-500 font-black uppercase block mb-1">SL %</label><input type="number" id="sl" class="text-rose-400"></div>
+                        </div>
+                        <div><label class="text-[9px] text-slate-500 font-black uppercase block mb-1">Trailing Buffer %</label><input type="number" id="trailingBufferPct" class="text-sky-400 font-bold"></div>
+                        <div><label class="text-[9px] text-slate-500 font-black uppercase block mb-1">Max Hold (m)</label><input type="number" id="liveDuration" class="font-bold"></div>
+                        <button onclick="updateSettings('live')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-[10px] font-black uppercase text-white shadow-lg shadow-emerald-500/20">Push Real Changes</button>
+                    </div>
+                </div>
+
+                <!-- SIM LAB CONFIG -->
+                <div class="card rounded-2xl p-6 border-l-4 border-amber-500">
+                    <h2 class="text-[10px] font-black uppercase tracking-widest text-amber-500 mb-6">Sim Configuration</h2>
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="text-[9px] text-slate-500 font-black block mb-1 uppercase">Initial Bal</label><input type="number" id="virtualBalance" step="0.1" class="text-amber-500 font-bold"></div>
+                            <div><label class="text-[9px] text-slate-500 font-black block mb-1 uppercase">Sim Amount</label><input type="number" id="simBuyAmount" step="0.01" class="text-amber-500 font-bold"></div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="text-[9px] text-slate-500 font-black block mb-1 uppercase text-emerald-500">Sim TP %</label><input type="number" id="simTP" class="text-emerald-500 font-bold"></div>
+                            <div><label class="text-[9px] text-slate-500 font-black block mb-1 uppercase text-rose-500">Sim SL %</label><input type="number" id="simSL" class="text-rose-500 font-bold"></div>
+                        </div>
+                        <button onclick="updateSettings('sim')" class="w-full py-2.5 rounded-xl bg-amber-600 text-[10px] font-black uppercase text-white">Push Sim Changes</button>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script>
+        let currentTradingEnabled = false;
+        let latestLogs = [];
+        let currentHistoryMode = 'real';
+
+        function switchTab(tab) {
+            ['live', 'sim', 'perf'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tab);
+                document.getElementById(`tab-${v}-btn`).classList.toggle('active', v === tab);
+            });
+            
+            // Set history mode based on tab
+            if (tab === 'perf') {
+                currentHistoryMode = 'real';
+            } else if (tab === 'sim') {
+                currentHistoryMode = 'sim';
+            } else {
+                currentHistoryMode = 'real'; // Default for live
+            }
+            
+            updateHistoryModeUI();
+            fetchStatus();
+        }
+
+        function toggleHistoryMode(mode) {
+            currentHistoryMode = mode;
+            updateHistoryModeUI();
+            fetchStatus();
+        }
+
+        function updateHistoryModeUI() {
+            // Update buttons in Live tab
+            const liveRealBtn = document.getElementById('tab-history-real-btn-live');
+            const liveSimBtn = document.getElementById('tab-history-sim-btn-live');
+            if (liveRealBtn && liveSimBtn) {
+                if (currentHistoryMode === 'real') {
+                    liveRealBtn.className = 'text-[9px] font-black uppercase px-3 py-1 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+                    liveSimBtn.className = 'text-[9px] font-black uppercase px-3 py-1 rounded bg-slate-800 text-slate-500 border border-white/5';
+                } else {
+                    liveSimBtn.className = 'text-[9px] font-black uppercase px-3 py-1 rounded bg-amber-500/20 text-amber-400 border border-amber-500/40';
+                    liveRealBtn.className = 'text-[9px] font-black uppercase px-3 py-1 rounded bg-slate-800 text-slate-500 border border-white/5';
+                }
+            }
+
+            // Update buttons in Sim tab
+            const simRealBtn = document.getElementById('tab-history-real-btn-sim');
+            const simSimBtn = document.getElementById('tab-history-sim-btn-sim');
+            if (simRealBtn && simSimBtn) {
+                if (currentHistoryMode === 'real') {
+                    simRealBtn.className = 'text-[9px] font-black uppercase px-3 py-1 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+                    simSimBtn.className = 'text-[9px] font-black uppercase px-3 py-1 rounded bg-slate-800 text-slate-500 border border-white/5';
+                } else {
+                    simSimBtn.className = 'text-[9px] font-black uppercase px-3 py-1 rounded bg-amber-500/20 text-amber-400 border border-amber-500/40';
+                    simRealBtn.className = 'text-[9px] font-black uppercase px-3 py-1 rounded bg-slate-800 text-slate-500 border border-white/5';
+                }
+            }
+        }
+
+        async function fetchStatus() {
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+                
+                document.getElementById('status-badge').innerText = `CONNECTED | ${new Date().toLocaleTimeString()}`;
+                document.getElementById('real-balance-sol').innerText = `${(data.runtime?.solBalance || 0).toFixed(3)} SOL`;
+                document.getElementById('virtual-balance-sol').innerText = `${data.config.virtualBalance.toFixed(3)} SOL`;
+                
+                currentTradingEnabled = data.runtime.tradingEnabled;
+                const isSimMode = data.config.simulationMode;
+                const statusEl = document.getElementById('trading-toggle-status');
+                const hintEl = document.getElementById('trading-toggle-hint');
+                const btnEl = document.getElementById('main-trading-btn');
+                const lightEl = document.getElementById('engine-light');
+                const labelEl = document.getElementById('engine-label');
+
+                if (currentTradingEnabled) {
+                    statusEl.innerText = isSimMode ? 'SIM ACTIVE' : 'LIVE ACTIVE';
+                    statusEl.className = `text-xl font-black mt-2 ${isSimMode ? 'text-amber-400' : 'text-emerald-400'}`;
+                    
+                    if (isSimMode) {
+                        hintEl.innerText = 'Simulated Trading Mode';
+                    } else {
+                        hintEl.innerText = data.runtime.canTradeReal ? 'Real Trading Mode' : 'Watch-only (No Signer)';
+                    }
+
+                    btnEl.innerText = 'Stop Bot'; 
+                    btnEl.className = 'w-full py-3 rounded-xl bg-rose-600 text-[10px] font-black uppercase text-white transition shadow-xl shadow-rose-900/20';
+                    lightEl.className = `status-light ${isSimMode ? 'light-amber' : 'light-green'} pulse-emerald`;
+                    labelEl.innerText = 'ONLINE';
+                } else {
+                    statusEl.innerText = 'IDLE'; 
+                    statusEl.className = 'text-xl font-black mt-2 text-slate-500';
+                    hintEl.innerText = 'Scanning & Standby';
+                    btnEl.innerText = 'Start Bot'; 
+                    btnEl.className = 'w-full py-3 rounded-xl bg-emerald-600 text-[10px] font-black uppercase text-white transition shadow-xl shadow-emerald-900/20';
+                    lightEl.className = 'status-light light-off';
+                    labelEl.innerText = 'STANDBY';
+                }
+
+                updateAiEngineDisplay(data.latestAnalysis, data.aiRuntime);
+
+                if (!['INPUT', 'SELECT'].includes(document.activeElement.tagName)) {
+                    document.getElementById('ai-mode-select').value = data.config.aiMode;
+                    document.getElementById('highRiskEnabled').checked = data.config.highRiskEnabled;
+                    document.getElementById('snipingEnabled').checked = data.config.snipingEnabled;
+                    document.getElementById('simulationMode').checked = data.config.simulationMode;
+                    document.getElementById('hotLaunchMinBuySellRatio').value = data.config.hotLaunchMinBuySellRatio;
+                    document.getElementById('burstActivityThreshold').value = data.config.burstActivityThreshold;
+                    document.getElementById('burstActivityWindowMs').value = data.config.burstActivityWindowMs;
+                    document.getElementById('maxAge').value = data.config.maxTokenAgeHours;
+                    document.getElementById('minVol5m').value = data.config.minVolume5mUsd;
+                    document.getElementById('minMCap').value = data.config.minMarketCapUsd;
+                    document.getElementById('maxMCap').value = data.config.maxMarketCapUsd;
+                    document.getElementById('minLiquidityUsd').value = data.config.minLiquidityUsd;
+                    document.getElementById('minVol24h').value = data.config.minVolume24hUsd || 0;
+                    document.getElementById('minScore').value = data.config.minAiScore;
+                    document.getElementById('buyAmount').value = data.config.buyAmount;
+                    document.getElementById('tp').value = data.config.takeProfit;
+                    document.getElementById('sl').value = data.config.stopLoss;
+                    document.getElementById('trailingBufferPct').value = data.config.trailingBufferPct || 15;
+                    document.getElementById('liveDuration').value = data.config.liveDurationMinutes || 0;
+                    document.getElementById('virtualBalance').value = data.config.virtualBalance;
+                    document.getElementById('simBuyAmount').value = data.config.simulationBuyAmount;
+                    document.getElementById('simTP').value = data.config.simulationTakeProfitPct;
+                    document.getElementById('simSL').value = data.config.simulationStopLossPct;
+                }
+
+                // DATA RENDERING
+                renderPositions(data.positions || [], 'live-positions-list', true);
+                renderPositions(data.simulatedPreBuyPositions || [], 'sim-positions-list', false);
+                updateSignalFeed(data.opportunities || []);
+                renderHistory(data.tradeHistory || []); // Main history is REAL only for performance
+                renderLogs(data.logs || []);
+                renderCalendar(data.pnlSummary?.dailyCalendar);
+
+                // Update context-aware history tables
+                renderPositionHistory(data.tradeHistory || [], data.simulatedPreBuyClosedTrades || []);
+
+                // STATS
+                document.getElementById('live-realized').innerText = formatUsd(data.pnlSummary?.realizedPnlUsd || 0);
+                document.getElementById('live-realized').className = `text-lg font-black ${(data.pnlSummary?.realizedPnlUsd || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+                document.getElementById('live-unrealized').innerText = formatUsd(data.pnlSummary?.unrealizedPnlUsd || 0);
+                document.getElementById('live-winrate').innerText = `${Math.round((data.pnlSummary?.wins / (data.pnlSummary?.closedTrades || 1)) * 100)}%`;
+                document.getElementById('sol-price-text').innerText = formatUsd(data.runtime?.solPriceUsd || 0);
+
+                document.getElementById('sim-realized-pnl').innerText = formatUsd(data.simulatedPreBuyPnlSummary?.realizedPnlUsd || 0);
+                document.getElementById('sim-win-rate').innerText = `${Math.round((data.simulatedPreBuyPnlSummary?.wins / (data.simulatedPreBuyPnlSummary?.closedTrades || 1)) * 100)}%`;
+                document.getElementById('sim-active-count').innerText = (data.simulatedPreBuyPositions || []).length;
+
+            } catch (err) { console.error('Fetch error:', err); }
+        }
+
+        function updateAiEngineDisplay(analysis, runtime) {
+            const mDetails = document.getElementById('model-details');
+            const summaryEl = document.getElementById('consensus-summary');
+            if (!runtime) return;
+            const catalog = runtime.model_catalog || {};
+            const activeModels = runtime.current_profile?.token || [];
+            mDetails.innerHTML = Object.keys(catalog).map(mName => {
+                const isActive = activeModels.includes(mName);
+                const analysisData = analysis?.model_details?.find(d => d.model === mName);
+                const role = catalog[mName]?.role || 'Model';
+                let light = isActive ? 'light-amber' : 'light-off';
+                let text = isActive ? 'Ready' : 'Standby';
+                let scoreDisplay = '';
+                if (analysisData) {
+                    light = analysisData.decision === 'FAILED' ? 'light-rose' : 'light-green';
+                    text = analysisData.decision === 'FAILED' ? 'Blocked' : 'Approved';
+                    scoreDisplay = `<span class="ml-auto text-[11px] font-black text-white">${analysisData.score || 0}</span>`;
+                }
+                return `
+                    <div class="flex-1 min-w-0 p-2.5 rounded-xl border border-white/5 bg-white/5 flex flex-col justify-between">
+                        <div class="flex items-center gap-1.5">
+                            <div class="status-light w-1.5 h-1.5 ${light}"></div>
+                            <div class="flex flex-col min-w-0">
+                                <div class="text-[8px] font-black uppercase text-slate-500 truncate">${mName}</div>
+                                <div class="text-[6px] text-slate-600 truncate font-bold">${role}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-end mt-1">
+                            <span class="text-[7px] font-black uppercase text-slate-400">${text}</span>
+                            ${scoreDisplay}
+                        </div>
+                    </div>`;
+            }).join('');
+            if (analysis) { summaryEl.innerHTML = `<span class="text-violet-400 font-black uppercase mr-2">Analysis:</span> ${analysis.decision || 'WAITING'} | Score ${analysis.score || 0}`; }
+        }
+
+        function renderPositions(pos, id, showCopy = false) {
+            const list = document.getElementById(id);
+            if (!pos.length) { list.innerHTML = '<div class="h-full flex items-center justify-center opacity-10 text-[10px] font-black uppercase">No Active Positions</div>'; return; }
+            list.innerHTML = pos.map(p => {
+                const color = (p.profitPct || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                const copyBtn = showCopy ? `<button onclick="copyToClipboard('${p.address}')" class="ml-2 text-slate-600 hover:text-sky-400 transition"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>` : '';
+                return `<div class="p-4 rounded-xl border border-white/5 bg-slate-900/40 flex justify-between items-center"><div><div class="flex items-center"><div class="font-black text-xs">${p.symbol}</div>${copyBtn}</div><div class="text-[9px] text-slate-500 mono">${p.address.substring(0, 16)}...</div></div><div class="text-right"><div class="${color} font-black text-sm">${(p.profitPct || 0).toFixed(2)}%</div><div class="text-[10px] text-slate-500">$${(p.pnlUsd || 0).toFixed(2)}</div></div></div>`;
+            }).join('');
+        }
+
+        function updateSignalFeed(opps) {
+            const feed = document.getElementById('signal-feed');
+            if (!opps?.length) { feed.innerHTML = '<div class="h-full flex items-center justify-center opacity-10 text-[10px] font-black uppercase tracking-widest">Scanning Radar...</div>'; return; }
+            feed.innerHTML = opps.slice(0, 20).map(o => `<div class="p-4 rounded-xl border border-white/5 hover:bg-white/5 transition"><div class="flex justify-between mb-2"><span class="font-black text-white text-xs">${o.symbol} <button onclick="copyToClipboard('${o.address}')" class="ml-1 text-slate-600 hover:text-sky-400"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button></span><span class="text-[10px] font-black text-sky-400 uppercase">${o.status}</span></div><div class="grid grid-cols-2 gap-2 text-[9px] font-bold text-slate-500"><div>Age: ${o.ageHours ? o.ageHours.toFixed(1) + 'h' : 'NEW'}</div><div>Liq: $${Math.round(o.liquidity || 0)}</div></div></div>`).join('');
+        }
+
+        function renderHistory(trades) {
+            const body = document.getElementById('history-table-body');
+            if (!trades || !trades.length) { body.innerHTML = '<tr><td colspan="5" class="p-8 text-center opacity-20 font-black uppercase">No Real Trade History</td></tr>'; return; }
+            body.innerHTML = trades.slice(0, 50).map(t => {
+                const profit = t.profitPct || t.realizedPnlPct || 0;
+                const color = profit >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                return `<tr class="border-b border-white/5 hover:bg-white/5"><td class="p-4"><div class="flex items-center"><div class="font-black text-white">${t.symbol}</div><button onclick="copyToClipboard('${t.address}')" class="ml-2 text-slate-600 hover:text-sky-400 transition"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button></div><div class="text-[9px] text-slate-500 mono">${t.address.substring(0,8)}...</div></td><td class="p-4 uppercase text-slate-500 font-bold text-[10px]">${t.closeReason || 'Manual'}</td><td class="p-4 font-black ${color}">$${(t.realizedPnlUsd || 0).toFixed(2)}</td><td class="p-4 font-black ${color}">${profit.toFixed(1)}%</td><td class="p-4 text-right text-slate-600 mono">${new Date(t.sellTimestamp || t.endedAt).toLocaleTimeString()}</td></tr>`;
+            }).join('');
+        }
+
+        function renderPositionHistory(realTrades, simTrades) {
+            const contextualTrades = currentHistoryMode === 'real' ? (realTrades || []) : (simTrades || []);
+            
+            // Render for Live tab
+            const liveBody = document.getElementById('position-history-body-live');
+            if (liveBody) liveBody.innerHTML = renderHistoryRows(contextualTrades, currentHistoryMode);
+            
+            // Render for Sim tab
+            const simBody = document.getElementById('position-history-body-sim');
+            if (simBody) simBody.innerHTML = renderHistoryRows(contextualTrades, currentHistoryMode);
+            
+            // Render for Perf tab (STRICTLY REAL)
+            const perfBody = document.getElementById('position-history-body-perf');
+            if (perfBody) perfBody.innerHTML = renderHistoryRows(realTrades || [], 'real');
+        }
+
+        function renderHistoryRows(trades, mode) {
+            if (!trades.length) return `<tr><td colspan="6" class="p-8 text-center opacity-20 font-black uppercase">No Recent ${mode.toUpperCase()} History</td></tr>`;
+            return trades.slice(0, 20).map(t => {
+                const profit = t.profitPct || t.realizedPnlPct || 0;
+                const pnlSol = t.pnlSol || t.realizedPnlSol || 0;
+                const pnlUsd = t.pnlUsd || t.realizedPnlUsd || 0;
+                const color = profit >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                return `<tr class="border-b border-white/5 hover:bg-white/5"><td class="p-4"><div class="flex items-center"><div class="font-black text-white">${t.symbol}</div><button onclick="copyToClipboard('${t.address}')" class="ml-2 text-slate-600 hover:text-sky-400 transition"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button></div><div class="text-[9px] text-slate-500 mono">${t.address.substring(0,8)}...</div></td><td class="p-4 uppercase text-slate-500 font-bold text-[10px]">${t.closeReason || 'Manual'}</td><td class="p-4 font-black ${color}">${pnlSol >= 0 ? '+' : ''}${pnlSol.toFixed(4)} SOL</td><td class="p-4 font-black ${color}">${pnlUsd >= 0 ? '+' : ''}${pnlUsd.toFixed(2)} USD</td><td class="p-4 font-black ${color}">${profit >= 0 ? '+' : ''}${profit.toFixed(1)}%</td><td class="p-4 text-right text-slate-600 mono">${new Date(t.sellTimestamp || t.endedAt).toLocaleTimeString()}</td></tr>`;
+            }).join('');
+        }
+
+        function renderCalendar(cal) {
+            const grid = document.getElementById('pnl-calendar-grid');
+            const label = document.getElementById('calendar-month');
+            if (!cal) return;
+            label.innerText = cal.monthLabel;
+            
+            let html = '';
+            const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            dayNames.forEach(d => html += `<div class="text-center text-[9px] font-black uppercase text-slate-600 py-2">${d}</div>`);
+            
+            for (let i = 0; i < cal.firstWeekday; i++) html += `<div class="h-24"></div>`;
+            
+            cal.days.forEach(day => {
+                const hasTrades = day.trades > 0;
+                const color = day.netUsd > 0 ? 'bg-emerald-500/10 border-emerald-500/30' : day.netUsd < 0 ? 'bg-rose-500/10 border-rose-500/30' : 'bg-slate-900/40 border-white/5';
+                const textColor = day.netUsd > 0 ? 'text-emerald-400' : day.netUsd < 0 ? 'text-rose-400' : 'text-slate-500';
+                
+                if (hasTrades) {
+                    console.log(`Day ${day.day} data:`, { usd: day.netUsd, sol: day.netSol, pct: day.netPct, trades: day.trades });
+                }
+
+                const pctValue = typeof day.netPct === 'number' ? day.netPct : 0;
+                const pctText = hasTrades ? `${pctValue.toFixed(1)}%` : '';
+                const usdText = hasTrades ? `${day.netUsd > 0 ? '+' : ''}${day.netUsd.toFixed(2)} USD` : '';
+                const solText = hasTrades ? `${day.netSol > 0 ? '+' : ''}${day.netSol.toFixed(3)} SOL` : '';
+                const wlText = hasTrades ? `${day.wins}W - ${day.losses}L` : '';
+
+                html += `
+                    <div class="card h-24 rounded-lg border ${color} p-2 flex flex-col justify-between transition hover:scale-105 group">
+                        <div class="flex justify-between items-start">
+                            <span class="text-[10px] font-black text-slate-500">${day.day}</span>
+                            <span class="text-[9px] font-black ${textColor}">${pctText}</span>
+                        </div>
+                        <div class="flex flex-col gap-0.5">
+                            <div class="text-[10px] font-bold ${textColor} truncate">${usdText}</div>
+                            <div class="text-[8px] font-bold text-slate-400 truncate">${solText}</div>
+                        </div>
+                        <div class="text-[8px] font-black uppercase text-slate-600 border-t border-white/5 pt-1 mt-1">${wlText}</div>
+                    </div>
+                `;
+            });
+            grid.innerHTML = html;
+        }
+
+        function renderLogs(logs) {
+            const el = document.getElementById('logs');
+            if (JSON.stringify(logs) === JSON.stringify(latestLogs)) return;
+            latestLogs = logs;
+            el.innerHTML = logs.slice(0, 100).map(l => `<div class="py-1 border-b border-white/5 truncate">${l}</div>`).join('');
+            el.scrollTop = 0;
+        }
+
+        async function updateSettings(group) {
+            let body = {};
+            if (group === 'sim') { body.virtualBalance = parseFloat(document.getElementById('virtualBalance').value); body.simulationBuyAmount = parseFloat(document.getElementById('simBuyAmount').value); body.simulationTakeProfitPct = parseFloat(document.getElementById('simTP').value); body.simulationStopLossPct = parseFloat(document.getElementById('simSL').value); }
+            if (group === 'scanning') { 
+                body.hotLaunchMinBuySellRatio = parseFloat(document.getElementById('hotLaunchMinBuySellRatio').value); 
+                body.burstActivityThreshold = parseInt(document.getElementById('burstActivityThreshold').value); 
+                body.burstActivityWindowMs = parseInt(document.getElementById('burstActivityWindowMs').value); 
+                body.maxTokenAgeHours = parseFloat(document.getElementById('maxAge').value); 
+                body.minVolume5mUsd = parseFloat(document.getElementById('minVol5m').value); 
+                body.minMCap = parseFloat(document.getElementById('minMCap').value);
+                body.maxMCap = parseFloat(document.getElementById('maxMCap').value);
+                body.minLiquidityUsd = parseFloat(document.getElementById('minLiquidityUsd').value);
+                body.minVol24h = parseFloat(document.getElementById('minVol24h').value);
+                body.minAiScore = parseInt(document.getElementById('minScore').value); 
+            }
+            if (group === 'live') { body.buyAmount = parseFloat(document.getElementById('buyAmount').value); body.takeProfit = parseFloat(document.getElementById('tp').value); body.stopLoss = parseFloat(document.getElementById('sl').value); body.trailingBufferPct = parseFloat(document.getElementById('trailingBufferPct').value); body.liveDurationMinutes = parseInt(document.getElementById('liveDuration').value); }
+            if (group === 'all') { body.snipingEnabled = document.getElementById('snipingEnabled').checked; }
+            await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            fetchStatus();
+            alert('Settings Saved');
+        }
+
+        async function toggleTrading() { await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tradingEnabled: !currentTradingEnabled }) }); fetchStatus(); }
+        async function toggleHighRisk() { const val = document.getElementById('highRiskEnabled').checked; await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ highRiskEnabled: val }) }); fetchStatus(); }
+        async function toggleSimMode() { const val = document.getElementById('simulationMode').checked; await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ simulationMode: val }) }); fetchStatus(); }
+        async function updateAiMode() { const val = document.getElementById('ai-mode-select').value; await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aiMode: val }) }); fetchStatus(); }
+        async function emergencySellAll() {
+            if (confirm('⚡ Trigger SMART SELL-ALL? This will wait 30s for recovery on red positions.')) {
+                await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ emergencySellAll: true }) });
+                fetchStatus();
+                alert('Smart Sell-All Sequence Started');
+            }
+        }
+        function copyToClipboard(text) { navigator.clipboard.writeText(text).then(() => { const toast = document.createElement('div'); toast.className = 'fixed bottom-6 right-6 px-6 py-3 bg-sky-600 text-white text-[11px] font-black uppercase rounded-xl z-50 animate-bounce shadow-2xl'; toast.innerText = 'CA COPIED'; document.body.appendChild(toast); setTimeout(() => toast.remove(), 2000); }); }
+
+        const formatUsd = (val) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
+
+        setInterval(fetchStatus, 2000);
+        fetchStatus();
+    </script>
+</body>
+</html>
